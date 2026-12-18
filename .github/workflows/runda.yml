@@ -1,6 +1,9 @@
 name: Runda Pracowni
 on:
   workflow_call:
+    secrets:
+      OPENAI_API_KEY:
+        required: true
     inputs:
       project:
         type: string
@@ -48,6 +51,11 @@ jobs:
           [[ "$TASK" =~ [^[:space:]] ]]
           [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]]
           [[ ! -L "projects/$PROJECT" && -s "projects/$PROJECT/BRIEF.md" && -x "projects/$PROJECT/check" ]]
+      - name: Sprawdź sekret środowiska
+        env:
+          KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          [[ -n "$KEY" ]] || { echo "::error::Brak OPENAI_API_KEY w pracowni"; exit 1; }
       - run: python3 -m pip install playwright==1.62.0
       - run: python3 -m playwright install --only-shell chromium
       - run: ./tools/doctor --web --require git playwright
@@ -71,11 +79,6 @@ jobs:
         run: |
           python3 tools/pracownia.py apply "$RUNNER_TEMP/pierwsza/zmiany.patch"
           cp "$RUNNER_TEMP/pierwsza/wnioski.md" "projects/$PROJECT/evidence/uwagi.md"
-      - name: Sprawdź sekret środowiska
-        env:
-          KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: |
-          [[ -n "$KEY" ]] || { echo "::error::Brak OPENAI_API_KEY w pracowni"; exit 1; }
       - uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
         with:
           model: ${{ env.MODEL }}

@@ -39,6 +39,8 @@ env:
 jobs:
   pierwsza:
     uses: ./.github/workflows/runda.yml
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     with:
       project: ${{ inputs.project || '' }}
       task: ${{ inputs.task || '' }}
@@ -49,6 +51,8 @@ jobs:
     needs: pierwsza
     if: inputs.paid && inputs.repair && needs.pierwsza.outputs.verdict == 'regresja'
     uses: ./.github/workflows/runda.yml
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     with:
       project: ${{ inputs.project }}
       task: ${{ inputs.task }}
