@@ -45,7 +45,7 @@ class Biblioteka(unittest.TestCase):
 
     def test_porownanie(self):
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+            browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
             page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
             page.set_content(Path("library/web/porownanie.html").read_text())
             a, b = page.locator("input[type=file]").all()

@@ -83,7 +83,7 @@ def check_profile(page, width):
 
 Path("evidence").mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+    browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
     for width, height in [(390, 844), (1440, 900)]:
         page = browser.new_page(viewport={"width": width, "height": height},
                                 has_touch=width == 390,
