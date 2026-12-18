@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teren — zlecenia serwisowe bez zasięgu</title>
+<link rel="stylesheet" href="teren.css">
+<script defer src="map.js"></script>
+<script defer src="order.js"></script>
+
+<header>
+  <a class="brand" href="#" aria-label="Teren, początek strony">
+    <svg width="37" height="32" viewBox="0 0 37 32" aria-hidden="true">
+      <path fill="#f9531a" d="M0 29 15 3h7L7 29zm11 0L24 6l4 7-9 16zm12 0 7-12 7 12z"/>
+    </svg>Teren
+  </a>
+  <nav><a href="#demo">Produkt</a><a href="#proces">Jak to działa</a><a href="#faq">FAQ</a></nav>
+  <a href="#demo" class="cta">Wypróbuj demo <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M3 3l11 11M4 14h10V4"/></svg></a>
+</header>
+<main>
+  <section class="intro">
+    <h1>Zlecenia w terenie.<br><span>Nawet bez zasięgu.</span></h1>
+    <p>Rozdzielaj zadania na mapie i odbieraj raporty od ekip serwisowych, gdy tylko wrócą do sieci.</p>
+  </section>
+  <section id="demo" aria-label="Interaktywne demo przeglądu">
+    <div class="map">
+      <div class="land" aria-hidden="true">
+        <canvas width="1440" height="720"></canvas>
+        <svg viewBox="0 0 1200 600" preserveAspectRatio="none">
+          <path stroke="#88bfce" stroke-width="9" d="M355 620Q340 506 473 466T628 324 Q638 288 691 258T770 131Q789 66 894 -20"/>
+          <path fill="#ada48c" d="M467 424l16 -7 4 9 -16 7z M491 407l9 -5 5 9 -9 5z M529 370l8 -8 12 12 -8 8z M566 384l9 -8 6 8 -8 8z M566 306l7 -8 14 9 -6 9z M640 224l13 -9 6 10 -12 9z M704 182l8 -14 10 5 -9 14z M773 72l13 -8 4 6 -13 8z"/>
+          <path id="road" stroke="#c1b799" stroke-width="11" d="M277 610C320 450 452 492 550 393S547 311 678 222S673 132 849 -22M510 421Q578 364 645 440T805 479T920 516T1220 409"/>
+          <use href="#road" stroke="#fffdf3" stroke-width="9"/>
+          <path stroke="#666850" stroke-dasharray="4 5" d="M1220 75Q1128 31 1076 78T960 144T816 282T752 466L638 623M1010 621Q990 537 1054 485T1090 316T975 140"/>
+          <path id="route" d="M438 459C519 431 556 364 599 373S615 426 680 407S775 418 778 394S700 371 693 352S766 351 786 330S768 299 816 282"/>
+          <use href="#route" stroke="#fffaf4" stroke-width="10"/>
+          <use href="#route" stroke="#fc531d" stroke-width="6"/>
+          <circle cx="438" cy="459" r="9" fill="#222920" stroke="white" stroke-width="4"/>
+        </svg>
+        <span class="peak">▲ &nbsp; Kopa 847</span><span class="valley">Dolina Białej</span>
+      </div>
+      <button id="target" aria-controls="order">Pompownia 04</button>
+      <div class="north" aria-hidden="true">N</div>
+      <div class="zoom">
+        <button aria-label="Przybliż mapę">+</button><button aria-label="Oddal mapę">−</button>
+      </div>
+    </div>
+    <article id="order" tabindex="-1">
+      <div class="meta"><span>ZL–042</span><span id="status" role="status">Bez zasięgu</span></div>
+      <h2>Przegląd pompowni</h2>
+      <p>Pompownia 04 · Dolina Białej</p>
+      <div class="meta tasks">Lista kontrolna <output>0/2</output></div>
+      <label><input type="checkbox">Sprawdzono ciśnienie</label>
+      <label><input type="checkbox">Sprawdzono szczelność</label>
+      <button disabled id="action">Zapisz raport</button>
+      <p id="hint" aria-live="polite">Zaznacz oba punkty, aby zapisać raport.</p>
+      <p role="alert"></p>
+    </article>
+  </section>
+  <div class="caption"><strong>Interaktywne demo</strong> Symulacja na fikcyjnych danych</div>
+  <section id="proces">
+    <h2>Jak to działa</h2>
+    <div class="steps">
+      <div><small>01</small><h3>Wybierz obiekt</h3><p>Dotknij znacznika pompowni, żeby przejść do jej karty zlecenia.</p></div>
+      <div><small>02</small><h3>Zapisz bez zasięgu</h3><p>Potwierdź obie czynności. Zapisany raport zostaje w tej przeglądarce.</p></div>
+      <div><small>03</small><h3>Przywróć zasięg</h3><p>Sprawdź, jak po powrocie do sieci zmienia się status raportu.</p></div>
+    </div>
+  </section>
+  <section id="faq">
+    <h2>FAQ</h2>
+    <div>
+      <details><summary>Czy muszę wyłączyć internet?</summary>Nie. Demo symuluje brak zasięgu i jego powrót. Otwórz stronę, a potem możesz przejść cały przegląd bez połączenia.</details>
+      <details><summary>Czy biuro dostanie raport?</summary>W aplikacji raport trafiłby do biura po powrocie do sieci. W tym demie niczego nie wysyłamy.</details>
+      <details><summary>Jak wyczyścić zapis?</summary>Po przywróceniu zasięgu wybierz „Powtórz demo”. Usuniesz zapis z tej przeglądarki.</details>
+    </div>
+  </section>
+</main>
+<footer>Teren · Projekt demonstracyjny <a href="#">Wróć na górę ↑</a></footer>
+</html>

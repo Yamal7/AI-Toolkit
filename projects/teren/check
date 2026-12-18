@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Odbiór demonstracji na lokalnych zasobach, bez połączenia z serwerem."""
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from browser import launch
+
+files = {"/" + f.name: f for f in Path("library").iterdir() if f.is_file()}
+url = "https://teren.test/index.html"
+Path("evidence").mkdir(exist_ok=True)
+
+
+def inspect(browser, width, motion):
+    page = browser.new_page(viewport={"width": width, "height": 844 if width < 600 else 900},
+                            has_touch=width < 600, reduced_motion=motion)
+    page.set_default_timeout(3000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def serve(route):
+        address = urlparse(route.request.url)
+        if address.netloc != "teren.test" or address.path not in files:
+            errors.append(address.geturl())
+            return route.abort()
+        route.fulfill(path=files[address.path])
+
+    page.route("**/*", serve)
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("document.fonts.check('500 16px Inter','Przegląd')")
+    action = page.locator("#action")
+    state = page.locator("#status")
+    tasks = page.get_by_role("checkbox")
+
+    def fit():
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        for selector in ("#action", "#target", "#status"):
+            r = page.locator(selector).bounding_box()
+            assert r and r["x"] >= 0 and r["x"] + r["width"] <= width + 1, selector
+
+    def activate(el):
+        if width < 600:
+            el.tap()
+        else:
+            el.focus()
+            el.press("Space")
+
+    fit()
+    assert page.locator("#target").evaluate("""el => {
+        const a = el.getBoundingClientRect(), b = document.querySelector('#order').getBoundingClientRect()
+        return a.left >= b.right || a.bottom <= b.top
+    }""")
+    expect(state).to_contain_text("Bez zasięgu")
+    expect(action).to_be_disabled()
+    if width in (390, 1440) and motion == "no-preference":
+        page.screenshot(path=f"evidence/{width}.png", full_page=True)
+    page.locator("header a[href='#demo']:visible").last.click()
+    expect(page.locator("#order")).to_be_focused()
+    expect(tasks).to_have_count(2)
+    if motion == "reduce":
+        zoom = page.get_by_role("button", name="Przybliż mapę")
+        activate(zoom)
+        expect(page.get_by_role("button", name="Oddal mapę")).to_be_enabled()
+        activate(page.locator("#target"))
+        expect(page.locator("#order")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(tasks.first).to_be_focused()
+    activate(tasks.first)
+    expect(action).to_be_disabled()
+    activate(tasks.last)
+    expect(action).to_be_enabled()
+    activate(action)
+    expect(state).to_contain_text("Zapisano")
+    page.reload()
+    expect(state).to_contain_text("Zapisano")
+    fit()
+    if width == 390 and motion == "reduce":
+        page.screenshot(path="evidence/zapis.png", full_page=True)
+    activate(action)
+    expect(state).to_contain_text("Wysłano")
+    fit()
+    activate(action)
+    expect(state).to_contain_text("Bez zasięgu")
+    expect(tasks.first).not_to_be_checked()
+    expect(action).to_be_disabled()
+    if motion == "reduce":
+        assert page.evaluate("document.getAnimations().length") == 0
+    if width == 390:
+        page.add_init_script("Storage.prototype.setItem = () => {throw Error('quota')}")
+        page.reload()
+        activate(tasks.first)
+        activate(tasks.last)
+        activate(action)
+        expect(page.get_by_role("alert")).to_contain_text("Nie udało")
+        expect(state).to_contain_text("Bez zasięgu")
+    assert not errors, errors
+    page.close()
+    print(f"OK · {width} px · {motion} · widoczny cel poza kartą, brak przewijania w bok, "
+          f"{'dotyk' if width < 600 else 'klawiatura'}, blokada niepełnego zapisu, "
+          "odświeżenie, symulacja wysyłki i reset" + (", błąd zapisu" if width == 390 else ""))
+
+
+with sync_playwright() as pw:
+    browser = launch(pw)
+    for width in (390, 1440, 320, 768):
+        for motion in ("no-preference", "reduce"):
+            inspect(browser, width, motion)
+    browser.close()

@@ -5,7 +5,7 @@
 | Chcę… | Otwieram |
 |---|---|
 | Sprawdzić środowisko i zgody | [Diagnostyka](tools/doctor) · [Autonomia](integrations/README.md#autonomia) · [Zasady](integrations/permissions.yaml) |
-| Zacząć projekt | [Szablon](projects/_start/BRIEF.md) · [Przykład](projects/szlak/BRIEF.md) |
+| Zacząć projekt | [Szablon](projects/_start/BRIEF.md) · [Szlak](projects/szlak/BRIEF.md) · [Teren](projects/teren/BRIEF.md) |
 | Pokazać wzór | [Analiza inspiracji](.agents/skills/analizuj-inspiracje/SKILL.md) |
 | Dobrać komponent | [Audyt](.agents/skills/dobierz-zasoby/SKILL.md) · [Katalog](library/catalog.md) |
 | Wybrać wersję | [Próba A/B](.agents/skills/porownaj-warianty/SKILL.md) · [Suwak](library/web/porownanie.html) |
@@ -50,6 +50,7 @@ AI-Toolkit/
 │  └─ results/                   +
 └─ projects/
    ├─ _start/BRIEF.md
+   ├─ teren/            demo zlecenia bez zasięgu · BRIEF.md, library/, check
    └─ szlak/            przykład
       ├─ BRIEF.md
       ├─ library/
