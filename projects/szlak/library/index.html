@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cicha Grań — profil wysokości</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="profile.css">
+<script defer src="profile.js"></script>
+
+<main>
+  <header>
+    <svg width="44" height="24" viewBox="0 0 44 24" aria-hidden="true">
+      <path fill="#1645bb" d="M0 24 16 0h8L8 24zm12 0L28 0h8L20 24zm12 0L34 9l10 15z"/>
+    </svg>
+    Atlas szlaków <span>Trasa 07</span>
+  </header>
+  <section aria-label="Profil wysokości">
+    <div class="summary">
+      <h1>Cicha Grań</h1>
+      <div>Dystans <strong><span id="km"></span> km</strong></div>
+      <div>Wysokość <strong><span id="alt"></span> m</strong></div>
+    </div>
+    <div class="plot">
+      <div class="levels" aria-hidden="true">
+        <span>2100</span><span>1800</span><span>1500</span><span>1200</span><span>900</span><span>600</span>
+      </div>
+      <svg width="100%" height="100%" aria-hidden="true">
+        <svg viewBox="0 0 1200 1500" preserveAspectRatio="none">
+          <defs>
+            <pattern id="hatch" width="12" height="36" patternUnits="userSpaceOnUse">
+              <path d="M0 36 12 0" stroke="#1645bb" stroke-width="3"/>
+            </pattern>
+            <clipPath id="progress"><rect id="covered" height="1500"/></clipPath>
+            <polygon id="ridge"/>
+          </defs>
+          <use href="#ridge" fill="url(#hatch)"/>
+          <use href="#ridge" clip-path="url(#progress)" fill="#1645bb"/>
+          <polyline id="outline" stroke="#103487" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <line id="guide" y2="100%" stroke="#ff541e" stroke-width="2"/>
+        <circle id="marker" r="8" fill="#ff541e" stroke="white" stroke-width="3"/>
+      </svg>
+      <div class="ticks" aria-hidden="true">
+        <span>0</span><span>3</span><span>6</span><span>9</span><span>12 km</span>
+      </div>
+      <input id="distance" type="range" min="0" max="120" step="1" value="60" aria-label="Pozycja na szlaku">
+    </div>
+  </section>
+  <footer><label for="distance">↔ Przesuń znacznik po profilu</label><span>Trasa fikcyjna</span></footer>
+</main>
+</html>

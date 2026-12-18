@@ -1,0 +1,15 @@
+{
+  "allow": [
+    "read_public_repositories", "search_resources", "run_tests",
+    "edit_project_files", "install_verified_project_dependencies"
+  ],
+  "ask": [
+    "install_mcp_server", "connect_external_service", "install_system_tool",
+    "control_personal_desktop", "access_private_data", "send_external_data",
+    "send_message", "publish_production", "change_production_data",
+    "use_paid_api", "make_purchase", "grant_permissions"
+  ],
+  "deny": [
+    "expose_secrets", "disable_security_controls", "delete_production_data"
+  ]
+}

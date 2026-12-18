@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Sprawdź profil trasy w Chromium. Uruchamiaj przez ./tools/check szlak."""
+from pathlib import Path
+import re
+from shutil import which
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def luminance(rgb):
+    # Profil używa jednolitych, nieprzezroczystych kolorów sRGB.
+    channels = [int(x) / 255 for x in re.findall(r"\d+", rgb)]
+    if not rgb.startswith("rgb(") or len(channels) != 3:
+        raise ValueError(f"Sprawdź kontrast dla nowego formatu koloru {rgb}")
+    r, g, b = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels]
+    return .2126 * r + .7152 * g + .0722 * b
+
+
+def check_profile(page, width):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    # Przeglądarka dostaje wyłącznie lokalne pliki z biblioteki.
+    assets = {f"https://szlak.test/{p.name}": p for p in Path("library").iterdir() if p.is_file()}
+
+    def serve(route):
+        path = assets.get(route.request.url)
+        if path:
+            route.fulfill(path=path)
+        else:
+            route.abort()
+
+    page.route("**/*", serve)
+    page.goto("https://szlak.test/index.html")
+    slider = page.get_by_role("slider", name="Pozycja na szlaku")
+
+    def reading(km, height):
+        expect(page.locator("#km")).to_have_text(km)
+        expect(page.locator("#alt")).to_have_text(height)
+        expect(slider).to_have_attribute("aria-valuetext", f"{km} km, {height} m n.p.m.")
+        plot = slider.bounding_box()
+        marker = page.locator("#marker").bounding_box()
+        fraction = float(km.replace(",", ".")) / 12
+        if abs(marker["x"] + marker["width"] / 2 - plot["x"] - fraction * plot["width"]) > 1:
+            raise AssertionError(f"Znacznik poza punktem {km} km")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            raise AssertionError(f"Poziome przewijanie przy {width} px")
+
+    reading("6,0", "1860")
+    page.screenshot(path=f"evidence/{width}.png", full_page=True)
+    background = luminance(page.evaluate("getComputedStyle(document.body).backgroundColor"))
+    for selector in ("#km", "#alt"):
+        text = luminance(page.locator(selector).evaluate("el => getComputedStyle(el).color"))
+        contrast = (max(text, background) + .05) / (min(text, background) + .05)
+        if contrast < 4.5:
+            raise AssertionError(f"{selector} przy {width} px — kontrast {contrast:.2f} poniżej 4,5")
+    page.keyboard.press("Tab")
+    expect(slider).to_be_focused()
+    for key, km, height in [
+        ("ArrowRight", "6,1", "1850"), ("ArrowLeft", "6,0", "1860"),
+        ("Home", "0,0", "840"), ("End", "12,0", "920"),
+    ]:
+        page.keyboard.press(key)
+        reading(km, height)
+
+    if width == 390:
+        box = slider.bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] / 4, box["y"] + box["height"] / 2)
+        expect(page.locator("#marker")).to_have_css("transition-duration", "0s")
+    else:
+        # Chwyć dolną część uchwytu, która wystaje pod wykresem.
+        box = page.locator(".plot > svg").bounding_box()
+        y = box["y"] + box["height"] + 8
+        page.mouse.move(box["x"] + box["width"] - 2, y)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] / 4, y, steps=4)
+        page.mouse.up()
+    reading("3,0", "1200")
+    if errors:
+        raise AssertionError(errors)
+    print(f"OK · {width} px · evidence/{width}.png")
+
+
+Path("evidence").mkdir(exist_ok=True)
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+    for width, height in [(390, 844), (1440, 900)]:
+        page = browser.new_page(viewport={"width": width, "height": height},
+                                has_touch=width == 390,
+                                reduced_motion="reduce" if width == 390 else "no-preference")
+        check_profile(page, width)
+        page.close()
+    browser.close()

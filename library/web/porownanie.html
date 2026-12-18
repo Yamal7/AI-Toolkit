@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Porównanie · AI-Toolkit</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #17191c; color: #f5f4ee; font: 16px/1.5 system-ui,sans-serif }
+main { width: min(94%, 1080px); margin: 4vh auto }
+header, footer, section { display: flex; gap: .75rem; align-items: center; justify-content: space-between }
+header { border-bottom: 1px solid #44494d; padding-bottom: 1rem }
+h1 { margin: 0; font-size: clamp(1.3rem, 3vw, 2rem); letter-spacing: -.04em }
+small, output, b { font: bold .85rem monospace; color: #c4f576 }
+section { margin: 1rem 0 }
+label { flex: 1; min-width: 0; padding: .8rem; border: 1px solid #51565b; border-radius: .6rem; cursor: pointer }
+label:hover, label:focus-within { border-color: #c4f576 }
+b { margin-right: .4rem }
+span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #bdc2cb; font-size: .85rem }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0 }
+#stage { --split: 50%; position: relative; width: min(100%, 62vh * var(--ratio, 1.6)); margin: auto }
+img { display: block; width: 100% }
+#reference { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+#stage::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--split); border-left: 2px solid #181a1d; box-shadow: -2px 0 #c4f576 }
+input[type=range] { width: 100%; margin: 0; height: 44px; accent-color: #c4f576; cursor: ew-resize }
+#status { background: #22262b; border-radius: .6rem; padding: 10vh 1rem; text-align: center }
+#status:empty { display: none }
+footer { color: #bdc2cb; font-size: .85rem; flex-wrap: wrap }
+</style>
+<main>
+<header><h1>Porównaj obrazy</h1><small>AI-TOOLKIT</small></header>
+<section>
+  <label><b>A</b> Inspiracja<input type="file" accept="image/png,image/jpeg,image/webp"><span>Wybierz obraz…</span></label>
+  <label><b>B</b> Projekt<input type="file" accept="image/png,image/jpeg,image/webp"><span>Wybierz obraz…</span></label>
+</section>
+<p id="status" role="status">Wybierz dwa ujęcia o tych samych proporcjach. Pliki zostają na urządzeniu.</p>
+<div id="stage" hidden>
+  <img id="result" alt="B · projekt">
+  <img id="reference" alt="A · inspiracja">
+</div>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Widoczna część inspiracji" disabled>
+<footer>Przesuń suwak lub użyj strzałek. Home pokazuje B, End pokazuje A.<output for="split"></output></footer>
+</main>
+<script>
+const [a,b] = document.querySelectorAll('input[type=file]');
+const stage = document.querySelector('#stage');
+const statusText = document.querySelector('#status');
+const split = document.querySelector('#split');
+const images = new Map([[a, document.querySelector('#reference')], [b, document.querySelector('#result')]]);
+function update() {
+  const [first, second] = images.values();
+  const ratio = image => image.naturalWidth / image.naturalHeight;
+  const ready = [...images.values()].every(image => image.complete && image.naturalWidth);
+  const mismatch = ready && Math.abs(ratio(first) / ratio(second) - 1) > 0.001;
+  stage.hidden = split.disabled = !ready || mismatch;
+  if (ready) stage.style.setProperty('--ratio', ratio(second));
+  statusText.textContent = mismatch ? 'Różne proporcje. Przygotuj ten sam kadr dla obu wersji.'
+      : ready ? '' : 'Wybierz oba obrazy w formacie PNG, JPEG lub WebP.';
+}
+for (const [input, image] of images) {
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (image.src) URL.revokeObjectURL(image.src);
+    image.src = URL.createObjectURL(file);
+    input.nextElementSibling.textContent = file.name;
+    update();
+  };
+  image.onload = update;
+  image.onerror = () => {
+    update();
+    statusText.textContent = 'Nie można odczytać obrazu. Wybierz inny plik.';
+  };
+}
+split.oninput = () => {
+  stage.style.setProperty('--split', split.value + '%');
+  document.querySelector('output').textContent = 'A ' + split.value + '%';
+};
+split.oninput();
+</script>
+</html>

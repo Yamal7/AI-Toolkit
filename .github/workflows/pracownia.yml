@@ -1,0 +1,130 @@
+name: Pracownia
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Projekt z gotowym briefem i testem
+        default: szlak
+        required: true
+        type: string
+      paid:
+        description: Zezwalam na płatne API dla tego zadania
+        type: boolean
+        default: false
+      task:
+        description: Zadanie dla Codex (puste pole uruchamia tylko testy)
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: ${{ inputs.project }}
+
+jobs:
+  agent:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.paid && inputs.task != '' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: pracownia
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Sprawdź zakres przed użyciem API
+        env:
+          TASK: ${{ inputs.task }}
+        run: |
+          [[ "$TASK" =~ [^[:space:]] ]]
+          [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]]
+          [[ ! -L "projects/$PROJECT" && -s "projects/$PROJECT/BRIEF.md" && -x "projects/$PROJECT/check" ]]
+      - run: python3 -m pip install playwright==1.62.0
+      - run: ./tools/doctor --web --require git playwright
+      - name: Sprawdź sekret środowiska
+        env:
+          KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          [[ -n "$KEY" ]] || { echo "::error::Brak OPENAI_API_KEY w pracowni"; exit 1; }
+      - uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
+        with:
+          codex-version: 0.172.0
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          output-file: ${{ runner.temp }}/raport.md
+          prompt: |
+            Pracuj według AGENTS.md tylko w projects/${{ inputs.project }}/.
+            Zachowaj BRIEF.md oraz check bez zmian. Nie twórz commitów.
+            Zdaj krótki raport. Jeśli test jest zablokowany, opisz to.
+            Zadanie użytkownika:
+            ${{ inputs.task }}
+      - name: Zbierz propozycję bez publikowania zmian
+        run: |
+          git add -N -- "projects/$PROJECT"
+          git diff --binary HEAD -- "projects/$PROJECT" > "$RUNNER_TEMP/zmiany.patch"
+          cat "$RUNNER_TEMP/raport.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: propozycja
+          path: |
+            ${{ runner.temp }}/zmiany.patch
+            ${{ runner.temp }}/raport.md
+
+  kontrola:
+    needs: agent
+    if: "!cancelled() && needs.agent.result != 'failure'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - if: inputs.task != '' && needs.agent.result != 'success'
+        run: |
+          echo "::error::Zadanie wymaga gałęzi domyślnej i zgody na płatne API."
+          exit 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install playwright==1.62.0
+      - run: ./tools/doctor --web --require git playwright
+      - if: needs.agent.result == 'success'
+        name: Zbierz dowody sprzed zmiany
+        run: |
+          ./tools/check "$PROJECT" || echo "::warning::Wersja wyjściowa nie przechodzi testu"
+          if [[ -d "projects/$PROJECT/evidence" ]]; then
+            mv "projects/$PROJECT/evidence" "$RUNNER_TEMP/przed"
+          fi
+      - if: needs.agent.result == 'success'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: propozycja
+          path: ${{ runner.temp }}/propozycja
+      - if: needs.agent.result == 'success'
+        name: Nałóż poprawkę i sprawdź niezmienność kryteriów
+        run: |
+          patch="$RUNNER_TEMP/propozycja/zmiany.patch"
+          [[ -s "$patch" ]] || { echo "::error::Brak zmian. Sprawdź raport agenta."; exit 1; }
+          git apply --index "$patch"
+          git diff --exit-code HEAD -- . ":(exclude)projects/$PROJECT/**"
+          git diff --exit-code HEAD -- 'projects/*/check' 'projects/*/BRIEF.md'
+      - name: Test odbioru
+        id: odbior
+        run: |
+          if [[ -n "$PROJECT" ]]; then ./tools/check "$PROJECT"; else ./tools/check; fi
+      - if: always()
+        name: Wynik na telefon
+        run: |
+          echo "### Test odbioru · ${{ steps.odbior.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Agent · ${{ needs.agent.result }}. Zrzuty ekranu znajdziesz w artefakcie dowody." >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dowody
+          path: projects/*/evidence/
+      - if: always() && needs.agent.result == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: przed
+          path: ${{ runner.temp }}/przed/

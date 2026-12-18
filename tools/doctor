@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Lokalna diagnostyka i odczyt zasad. Nie instaluje pakietów ani nie łączy się z usługami."""
+import argparse
+import json
+import shutil
+import sys
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+
+policy = Path(__file__).resolve().parents[1] / "integrations/permissions.yaml"
+commands = "git node npm pnpm chromium google-chrome blender ffmpeg gh vercel supabase".split()
+
+
+def decisions():
+    groups = json.loads(policy.read_text(encoding="utf-8"))
+    if set(groups) != {"allow", "ask", "deny"}:
+        raise ValueError
+    result = {}
+    for group, actions in groups.items():
+        if not isinstance(actions, list) or not actions:
+            raise ValueError
+        for action in actions:
+            if not isinstance(action, str) or not action or action in result:
+                raise ValueError
+            result[action] = group
+    return result
+
+
+def browser_test():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=shutil.which("chromium") or shutil.which("google-chrome"),
+            timeout=15000)
+        try:
+            page = browser.new_page(offline=True)
+            page.set_content("<title>AI-Toolkit</title>", timeout=5000)
+            return page.title() == "AI-Toolkit"
+        finally:
+            browser.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--action", help="odczytaj zasadę dla jednej czynności")
+    parser.add_argument("--require", nargs="+", choices=commands + ["playwright"],
+                        default=[], help="wymagane narzędzia")
+    parser.add_argument("--web", action="store_true", help="uruchom próbę Chromium offline")
+    args = parser.parse_args()
+    try:
+        rules = decisions()
+    except (OSError, ValueError, TypeError):
+        parser.error("Nie można odczytać zasad. Sprawdź integrations/permissions.yaml.")
+    if args.action is not None:
+        if args.web or args.require:
+            parser.error("--action używaj osobno")
+        decision = rules.get(args.action, "ask")
+        print(decision)
+        return {"allow": 0, "ask": 1, "deny": 3}[decision]
+
+    print("Python", sys.version.split()[0], "· odczytano zasady dla", len(rules), "czynności")
+    found = {name for name in commands if shutil.which(name)}
+    for present, label in [(True, "W PATH"), (False, "Poza PATH")]:
+        print(label, "·", ", ".join(n for n in commands if (n in found) == present) or "—")
+    try:
+        print("Playwright dla Pythona ·", version("playwright"))
+        found.add("playwright")
+    except PackageNotFoundError:
+        print("Playwright dla Pythona · brak pakietu")
+    print("MCP i usługi · dostęp niezweryfikowany. Sprawdź odczyt w kliencie AI.")
+    missing = sorted(set(args.require) - found)
+    if missing:
+        print("Brak wymaganych narzędzi ·", ", ".join(missing))
+    if args.web:
+        try:
+            ok = browser_test()
+        except Exception as error:
+            print("Błąd próby ·", type(error).__name__)
+            ok = False
+        print("Chromium offline ·", "OK" if ok else "sprawdź Playwright i instalację przeglądarki")
+        if not ok:
+            return 1
+    return int(bool(missing))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

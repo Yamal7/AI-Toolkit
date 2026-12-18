@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+case $# in
+    0) python3 tests/biblioteka.py; set -- projects/[a-z0-9]* ;;
+    1) set -- "projects/$1" ;;
+    *) echo "Użycie: ./tools/check [projekt]" >&2; exit 2 ;;
+esac
+
+for dir do
+    case "${dir#projects/}" in
+        ''|[!a-z0-9]*|*[!a-z0-9_-]*) echo "Niepoprawna nazwa projektu: $dir" >&2; exit 2 ;;
+    esac
+    if [ -L "$dir" ] || [ ! -s "$dir/BRIEF.md" ] || [ ! -f "$dir/check" ] || [ ! -x "$dir/check" ]; then
+        echo "Wymagany katalog $dir z BRIEF.md i wykonywalnym testem check" >&2
+        exit 1
+    fi
+    echo "→ $dir"
+    ./tools/zasoby "${dir#projects/}" >/dev/null
+    (cd "$dir" && ./check)
+done

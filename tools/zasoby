@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Przeszukaj lokalny i wspólny catalog.md bez sieci ani wykonywania ich treści."""
+import argparse
+from pathlib import Path
+import re
+import sys
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADER = ["ID", "Zasób", "Status", "Pochodzenie i prawa", "Próba i granice"]
+ID = r"[A-Z0-9]+-[0-9]+"
+
+
+def catalog(folder):
+    file = folder / "catalog.md"
+    rows = [line.strip().strip("|").split("|") for line in file.read_text().splitlines()
+            if line.lstrip().startswith("|")]
+    if len(rows) < 2 or [s.strip() for s in rows[0]] != HEADER or len(rows[1]) != len(HEADER):
+        raise ValueError(f"{file} — sprawdź nagłówek tabeli")
+    for row in rows[2:]:
+        cells = [s.strip() for s in row]
+        if len(cells) != len(HEADER) or not all(cells):
+            raise ValueError(f"{file} — wymagane pięć pełnych kolumn w wierszu {cells[0]}")
+        key, link, status, rights, test = cells
+        match = re.fullmatch(r"\[([^]]+)\]\(([^\s]+)\)", link)
+        if not re.fullmatch(ID, key) or not match or status not in {"kandydat", "sprawdzony", "wycofany"}:
+            raise ValueError(f"{file} — sprawdź ID, link i status wiersza {key}")
+        name, target = match.groups()
+        url = urlsplit(target)
+        if url.scheme or url.netloc:
+            if url.scheme != "https" or not url.hostname or url.username or status == "sprawdzony":
+                raise ValueError(f"{key} — wymagany publiczny HTTPS lub lokalny przykład dla sprawdzonego zasobu")
+        else:
+            path = (folder / target).resolve()
+            if Path(target).is_absolute() or not path.is_relative_to(folder):
+                raise ValueError(f"{key} — plik poza biblioteką")
+            target = str(path.relative_to(ROOT))
+            if status != "wycofany" and (not path.is_file() or not path.stat().st_size):
+                raise ValueError(f"{key} — brak pliku lub pusty plik {target}")
+        yield key, status, f"{key} · {status} · {name} → {target} · {rights} · {test}"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("projekt", nargs="?")
+    parser.add_argument("--szukaj", default="", metavar="FRAZA")
+    parser.add_argument("--wymagaj", action="append", default=[], metavar="ID")
+    args = parser.parse_args()
+    folders = [ROOT / "library"]
+    required = set(args.wymagaj)
+    if args.projekt:
+        project = ROOT / "projects" / args.projekt
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.projekt) or project.is_symlink():
+            parser.error("Niepoprawna nazwa projektu")
+        brief = (project / "BRIEF.md").read_text()
+        for line in brief.splitlines():
+            if line.startswith("**Wymagane zasoby**"):
+                ids = line.removeprefix("**Wymagane zasoby**").strip().removeprefix("—").strip()
+                if ids:
+                    required.update(s.strip() for s in ids.split(","))
+        if (project / "library/catalog.md").exists():
+            folders.insert(0, project / "library")
+
+    found = {}
+    matches = []
+    for folder in folders:
+        for key, status, info in catalog(folder):
+            if key in found:
+                raise ValueError(f"Powtórzone ID {key}")
+            found[key] = status
+            if args.szukaj.casefold() in info.casefold():
+                matches.append(info)
+    for info in matches:
+        print(info)
+    missing = [f"{k} ({found.get(k, 'brak wpisu')})" for k in sorted(required)
+               if found.get(k) != "sprawdzony"]
+    if missing:
+        raise ValueError("Niespełnione wymagania — " + ", ".join(missing))
+    if args.szukaj and not matches:
+        sys.exit("Brak dopasowania w katalogach")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        sys.exit(f"Błąd katalogu — {error}")
