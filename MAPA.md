@@ -43,7 +43,8 @@ AI-Toolkit/
 ├─ tests/biblioteka.py · pracownia.py
 ├─ .githooks/pre-push
 ├─ .github/workflows/
-│  └─ pracownia.yml
+│  ├─ pracownia.yml
+│  └─ runda.yml
 ├─ evals/                        +
 │  ├─ tasks/                     +
 │  └─ results/                   +
@@ -85,7 +86,9 @@ flowchart TD
 
 **Lokalnie** · `./tools/doctor --web` → `./tools/zasoby szlak` → `./tools/check szlak` → `evidence/`
 
-**GitHub** · [Pracownia](README.md#github-actions-bez-włączonego-komputera) → zgoda na API → propozycja → niezależny test → ocena obrazów i wnioski → opcjonalny szkic PR → decyzja właściciela
+**GitHub** · [Pracownia](README.md#github-actions-bez-włączonego-komputera) → zgoda na API → propozycja → niezależny test → ocena obrazów i wnioski → [decyzja](README.md#jak-czytać-wynik)
+
+Poprawa → opcjonalny szkic · Wątpliwość → decyzja człowieka · Regresja → maks. jedna dodatkowa runda za zgodą · Awaria → diagnostyka
 
 ## Źródła
 

@@ -81,7 +81,11 @@ def check_profile(page, width):
     reading("3,0", "1200")
     if errors:
         raise AssertionError(errors)
-    print(f"OK · {width} px · evidence/{width}.png")
+    control = "dotyk, brak przejścia znacznika" if width == 390 else "przeciąganie dołem uchwytu"
+    print(f"OK · {width} px · evidence/{width}.png · {control} → 3 km / 1200 m · "
+          "fokus i strzałki 6,0 → 6,1 → 6,0 km · Home/End 840 i 920 m · "
+          "zgodność ARIA i położenia punktu · kontrast obu odczytów ≥ 4,5:1 na starcie · "
+          "brak poziomego przewijania w badanych stanach")
 
 
 Path("evidence").mkdir(exist_ok=True)

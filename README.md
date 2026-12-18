@@ -132,17 +132,28 @@ Otwórz [Pracownię](https://github.com/Yamal7/AI-Toolkit/actions/workflows/prac
 
 | Tryb | Jak uruchomić | Wynik |
 |---|---|---|
-| Test bez API | Puste zadanie, push na main lub PR | Testy i artefakt `dowody` |
+| Test bez API | Puste zadanie, push na main lub PR | Testy i artefakt `dowody-1` |
 | Poprawa wizualna | Na main wpisz projekt i zadanie, zaznacz `paid` | Propozycja, porównanie obrazów, wnioski |
 | Szkic PR | Dodatkowo zaznacz `draft` | Po pozytywnej ocenie publiczna gałąź i szkic do ręcznego odbioru |
+| Poprawka po regresji | Zaznacz `repair` przy płatnym zadaniu | Do jednej dodatkowej płatnej rundy agenta i oceny |
+| Wątpliwość | Zaznacz `human` przy płatnym zadaniu | Publiczny szkic oznaczony **[DO DECYZJI CZŁOWIEKA]**, wyłącznie przy niepewności |
+
+Opcje są niezależne i domyślnie wyłączone. Aby dostać szkic zarówno po poprawie, jak i przy wątpliwości, zaznacz `draft` i `human`. Każdy etap z kluczem może wymagać zatwierdzenia środowiska. Limit obejmuje liczbę rund w jednym przebiegu, nie koszt w USD ani ręczne ponowienia.
 
 ### Odbiór z telefonu
 
-1. **Agent** · W szczegółach uruchomienia wybierz **Review deployments** i sprawdź wersję przed zatwierdzeniem środowiska `pracownia`. Codex dostaje widoki 390 i 1440 px wykonane przed wejściem do izolacji. Poprawka obejmuje zwykłe pliki w `projects/<id>/library/`. Raport i patch trafiają do `propozycja`.
-2. **Kontrola** · Osobna maszyna bez klucza testuje oryginał i zmianę. Porównaj `przed` i `dowody`. Przy przekroczeniu czasu startu przeglądarki narzędzie ponawia start jeden raz. Nie ponawia asercji ani żądań API.
-3. **Ocena** · Zatwierdź drugi dostęp do środowiska, jeśli GitHub o to poprosi. Model dostaje brief, zadanie i cztery PNG w osobnym płatnym żądaniu. Brak dowodów, identyczne pary, regresja lub niepewność blokują odbiór. Gdy efekt pojawia się po interakcji, test powinien zapisać ten stan. Zrzuty nie potwierdzają płynności ani zrozumienia przez użytkownika.
+1. **Agent** · W szczegółach uruchomienia wybierz **Review deployments** i sprawdź wersję przed zatwierdzeniem środowiska `pracownia`. Codex dostaje widoki 390 i 1440 px wykonane przed wejściem do izolacji. Poprawka obejmuje zwykłe pliki w `projects/<id>/library/`. Raport i patch trafiają do `propozycja-1`. Każdy artefakt ma numer rundy.
+2. **Kontrola** · Osobna maszyna bez klucza testuje oryginał i zmianę. Porównaj `przed-1` i `dowody-1`. Wyniki obu testów są w `testy-1`. Przy przekroczeniu czasu startu przeglądarki narzędzie ponawia start jeden raz. Nie ponawia asercji ani żądań API.
+3. **Ocena** · Zatwierdź drugi dostęp do środowiska, jeśli GitHub o to poprosi. Model dostaje brief, zadanie, raport autora, wyniki niezależnych testów przed zmianą i po niej oraz cztery PNG w osobnym płatnym żądaniu. Raport i logi ograniczamy do pierwszych 12 000 znaków każdego pliku. Zadbaj o zwięzłe, jawne komunikaty z testu. Gdy efekt pojawia się po interakcji, test powinien zapisać ten stan. Zrzuty nie potwierdzają płynności ani zrozumienia przez użytkownika.
 4. **Decyzja** · W podsumowaniu znajdziesz wynik oraz odnośnik do szkicu, jeśli wybrano `draft`. Bez szkicu sprawdź patch na czystej gałęzi z tego samego commitu przez `git apply --check zmiany.patch`, potem `git apply zmiany.patch` i `./tools/check`. Brak automatycznego scalenia i wdrożenia przez Pracownię. Inne usługi mogą reagować na push i PR.
-5. **Wnioski** · Po pełnej odpowiedzi oceny artefakt `wnioski` zapisuje obserwacje, warunek stosowania techniki i próbę na przyszłość, również po odrzuceniu. Artefakty wygasają. Potwierdzone wnioski przenieś do briefu, katalogu lub testu po przeglądzie. Nie traktuj tekstu modelu jako instrukcji.
+5. **Wnioski** · Po pełnej odpowiedzi oceny artefakt `wnioski-1` lub `wnioski-2` zapisuje obserwacje, warunek stosowania techniki i próbę na przyszłość, również po odrzuceniu. Artefakty wygasają. Potwierdzone wnioski przenieś do briefu, katalogu lub testu po przeglądzie. Nie traktuj tekstu modelu jako instrukcji.
+
+### Jak czytać wynik
+
+- **Poprawa** · Widoczna korzyść bez stwierdzonej regresji. Tylko `draft` pozwala opublikować taki szkic.
+- **Do sprawdzenia** · Ostrzeżenie w podsumowaniu i pytanie do właściciela. Zielony przebieg techniczny nie oznacza akceptacji. Tylko `human` pozwala wystawić szkic do decyzji.
+- **Regresja** · Przy `repair` wykonawca otrzymuje poprzednią poprawkę i uwagi, ponownie przechodzi testy oraz ocenę względem oryginału. Ostatnia regresja kończy przebieg błędem bez PR.
+- **Awaria techniczna** · Np. brak raportu, brak obrazów, obie pary identyczne albo błąd API. Sprawdź log czerwonego kroku. Awaria lub niezaliczony test nie uruchamiają dodatkowej płatnej rundy ani PR.
 
 ### Konfiguracja jednorazowa
 
