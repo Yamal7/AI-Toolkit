@@ -2,7 +2,10 @@
 """Sprawdź profil trasy w Chromium. Uruchamiaj przez ./tools/check szlak."""
 from pathlib import Path
 import re
-from shutil import which
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from browser import launch
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -83,7 +86,7 @@ def check_profile(page, width):
 
 Path("evidence").mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
+    browser = launch(pw)
     for width, height in [(390, 844), (1440, 900)]:
         page = browser.new_page(viewport={"width": width, "height": height},
                                 has_touch=width == 390,

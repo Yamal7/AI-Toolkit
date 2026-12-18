@@ -4,7 +4,7 @@
 
 ## W repozytorium
 
-[Playwright](../projects/szlak/check) · [Hook Git](../.githooks/pre-push) do włączenia · [GitHub Actions + Codex](../.github/workflows/pracownia.yml) do konfiguracji
+[Playwright](../projects/szlak/check) · [Hook Git](../.githooks/pre-push) do włączenia · [GitHub Actions + Codex](../.github/workflows/pracownia.yml) · [odbiór i koszty](../README.md#odbiór-z-telefonu)
 
 ## Wybór narzędzia
 

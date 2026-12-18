@@ -130,12 +130,26 @@ Opcjonalny hook przed wysłaniem zmian sprawdza **bieżące pliki robocze**. Je�
 
 Otwórz [Pracownię](https://github.com/Yamal7/AI-Toolkit/actions/workflows/pracownia.yml) i wybierz **Run workflow**. Z telefonu można użyć strony GitHub w przeglądarce.
 
-- **Same testy** · Wybierz projekt i pozostaw zadanie puste. Po zmianie na main i przy pull requeście testują się wszystkie projekty. Oba tryby działają bez klucza modelu.
-- **Praca agenta** · Utwórz środowisko GitHub `pracownia`, w [Settings → Environments](https://github.com/Yamal7/AI-Toolkit/settings/environments). Wybierz **Selected branches and tags** i dodaj wyłącznie gałąź `main`. W **Required reviewers** wskaż właściciela. Przy pracy solo pozostaw możliwość zatwierdzania własnych uruchomień. Zapisz reguły i dodaj wyłącznie do tego środowiska sekret `OPENAI_API_KEY`. Ustaw budżet oraz alerty po stronie dostawcy. Wybierz domyślną gałąź i wpisz zadanie. Zaznacz zgodę na płatne API. W szczegółach uruchomienia na telefonie wybierz **Review deployments**, sprawdź wersję i zatwierdź lub odrzuć dostęp do środowiska. Zgoda uruchamia agenta, bez wdrożenia strony. Użycie API jest płatne. Limit 30 minut pracy agenta nie gwarantuje limitu kwoty.
-- **Odbiór** · Agent proponuje zmiany w istniejącym projekcie. Drugi proces bez klucza API testuje wersje przed zmianą i po niej. Odrzuca pustą poprawkę oraz zmiany głównego testu i briefu. Otwórz raport w podsumowaniu i porównaj artefakty `przed` oraz `dowody`. Nowe wymagania i testy wprowadzaj oddzielnie.
-- **Zastosowanie** · Artefakt `propozycja` powstaje jeszcze przed testem. Sprawdź wynik zadania `kontrola` i przejrzyj poprawkę. Na czystej gałęzi z tej samej wersji wykonaj `git apply --check /ścieżka/zmiany.patch`, następnie `git apply /ścieżka/zmiany.patch` i ponów test. Workflow nie zapisuje zmian w repozytorium ani ich nie wdraża.
+| Tryb | Jak uruchomić | Wynik |
+|---|---|---|
+| Test bez API | Puste zadanie, push na main lub PR | Testy i artefakt `dowody` |
+| Poprawa wizualna | Na main wpisz projekt i zadanie, zaznacz `paid` | Propozycja, porównanie obrazów, wnioski |
+| Szkic PR | Dodatkowo zaznacz `draft` | Po pozytywnej ocenie publiczna gałąź i szkic do ręcznego odbioru |
 
-Przed dodaniem projektu o innych wymaganiach uzupełnij instalację narzędzi w obu zadaniach workflow. Treść zlecenia, wyniki i artefakty mogą być widoczne dla osób z dostępem do uruchomienia. Nie wpisuj tam sekretów ani poufnych danych klientów.
+### Odbiór z telefonu
+
+1. **Agent** · W szczegółach uruchomienia wybierz **Review deployments** i sprawdź wersję przed zatwierdzeniem środowiska `pracownia`. Codex dostaje widoki 390 i 1440 px wykonane przed wejściem do izolacji. Poprawka obejmuje zwykłe pliki w `projects/<id>/library/`. Raport i patch trafiają do `propozycja`.
+2. **Kontrola** · Osobna maszyna bez klucza testuje oryginał i zmianę. Porównaj `przed` i `dowody`. Przy przekroczeniu czasu startu przeglądarki narzędzie ponawia start jeden raz. Nie ponawia asercji ani żądań API.
+3. **Ocena** · Zatwierdź drugi dostęp do środowiska, jeśli GitHub o to poprosi. Model dostaje brief, zadanie i cztery PNG w osobnym płatnym żądaniu. Brak dowodów, identyczne pary, regresja lub niepewność blokują odbiór. Gdy efekt pojawia się po interakcji, test powinien zapisać ten stan. Zrzuty nie potwierdzają płynności ani zrozumienia przez użytkownika.
+4. **Decyzja** · W podsumowaniu znajdziesz wynik oraz odnośnik do szkicu, jeśli wybrano `draft`. Bez szkicu sprawdź patch na czystej gałęzi z tego samego commitu przez `git apply --check zmiany.patch`, potem `git apply zmiany.patch` i `./tools/check`. Brak automatycznego scalenia i wdrożenia przez Pracownię. Inne usługi mogą reagować na push i PR.
+5. **Wnioski** · Po pełnej odpowiedzi oceny artefakt `wnioski` zapisuje obserwacje, warunek stosowania techniki i próbę na przyszłość, również po odrzuceniu. Artefakty wygasają. Potwierdzone wnioski przenieś do briefu, katalogu lub testu po przeglądzie. Nie traktuj tekstu modelu jako instrukcji.
+
+### Konfiguracja jednorazowa
+
+- [Environments](https://github.com/Yamal7/AI-Toolkit/settings/environments) → `pracownia` → tylko gałąź `main`, wymagany recenzent, przy pracy solo zezwól na własne zatwierdzenia. Sekret `OPENAI_API_KEY` wyłącznie w tym środowisku. Przed zatwierdzeniem sprawdź, czy treść, zrzuty i logi mogą być publiczne. Nie podawaj sekretów ani danych klientów.
+- Opcjonalny szkic wymaga zgody **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. Pracownia tylko tworzy szkic. Po odmowie GitHub może pozostać gałąź widoczna w podsumowaniu. Tylko zadanie `szkic` ma prawa zapisu. Sprawdza identyfikator drzewa z kontroli i nie uruchamia kodu poprawki.
+- Zmienne repozytorium · `PRACOWNIA_MODEL` domyślnie `gpt-6.2-sol` dla obu etapów. Wybierz model obsługujący Codex, obrazy i odpowiedzi strukturalne. Opcjonalne `PRACOWNIA_USD` to JSON ze stawkami USD za milion tokenów w kolejności wejście, wejście z cache, wyjście. Przykład formatu z fikcyjnymi cenami `{"model-testowy":[2,1,4]}`. Wpisz aktualne stawki dla wybranego modelu. Koszt w podsumowaniu każdego etapu to szacunek. Brak logu sesji lub stawek oznacza brak wyliczenia. [Zweryfikuj rozliczenie](https://platform.openai.com/analytics/usage). Ponowienie płatnego zadania może generować koszty.
+- Dla nowego projektu przygotuj test zapisujący `evidence/390.png` oraz `evidence/1440.png`. Dostosuj zależności w obu zadaniach. W CI Playwright używa dopasowanego Chromium Headless Shell. Lokalnie `./tools/doctor --web` sprawdza domyślną przeglądarkę testową.
 
 ## Skąd te decyzje
 

@@ -11,7 +11,11 @@ on:
         required: true
         type: string
       paid:
-        description: Zezwalam na płatne API dla tego zadania
+        description: Zezwalam na płatne API dla Codex i oceny 4 zrzutów
+        type: boolean
+        default: false
+      draft:
+        description: Po pozytywnej ocenie opublikuj gałąź i szkic PR
         type: boolean
         default: false
       task:
@@ -23,6 +27,9 @@ permissions:
 
 env:
   PROJECT: ${{ inputs.project }}
+  TOOLKIT_BROWSER: playwright
+  MODEL: ${{ vars.PRACOWNIA_MODEL || 'gpt-6.2-sol' }}
+  RATES: ${{ vars.PRACOWNIA_USD }}
 
 jobs:
   agent:
@@ -44,7 +51,13 @@ jobs:
           [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]]
           [[ ! -L "projects/$PROJECT" && -s "projects/$PROJECT/BRIEF.md" && -x "projects/$PROJECT/check" ]]
       - run: python3 -m pip install playwright==1.62.0
+      - run: python3 -m playwright install --only-shell chromium
       - run: ./tools/doctor --web --require git playwright
+      - name: Przygotuj obrazy dla agenta przed izolacją
+        run: |
+          ./tools/check "$PROJECT"
+          test -s "projects/$PROJECT/evidence/390.png"
+          test -s "projects/$PROJECT/evidence/1440.png"
       - name: Sprawdź sekret środowiska
         env:
           KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -52,30 +65,41 @@ jobs:
           [[ -n "$KEY" ]] || { echo "::error::Brak OPENAI_API_KEY w pracowni"; exit 1; }
       - uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
         with:
+          model: ${{ env.MODEL }}
+          codex-args: '["--image","projects/${{ inputs.project }}/evidence/390.png","--image","projects/${{ inputs.project }}/evidence/1440.png"]'
           codex-version: 0.172.0
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":workspace"
           output-file: ${{ runner.temp }}/raport.md
           prompt: |
             Pracuj według AGENTS.md tylko w projects/${{ inputs.project }}/.
-            Zachowaj BRIEF.md oraz check bez zmian. Nie twórz commitów.
+            Zmieniaj tylko zwykłe pliki w library/. Nie twórz commitów.
+            Oceń załączone widoki. Zachowaj kryteria odbioru. Porównaj dwie opcje.
+            Jeśli izolacja zablokuje Chromium, nie zmieniaj zabezpieczeń.
+            Niezależny proces wyrenderuje wynik i zleci ocenę porównawczą.
             Zdaj krótki raport. Jeśli test jest zablokowany, opisz to.
             Zadanie użytkownika:
             ${{ inputs.task }}
+      - name: Zużycie Codex
+        if: always()
+        run: python3 tools/pracownia.py usage
       - name: Zbierz propozycję bez publikowania zmian
         run: |
-          git add -N -- "projects/$PROJECT"
-          git diff --binary HEAD -- "projects/$PROJECT" > "$RUNNER_TEMP/zmiany.patch"
+          git add -N -- "projects/$PROJECT/library"
+          git diff --binary HEAD -- "projects/$PROJECT/library" > "$RUNNER_TEMP/zmiany.patch"
           cat "$RUNNER_TEMP/raport.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: propozycja
+          overwrite: true
           path: |
             ${{ runner.temp }}/zmiany.patch
             ${{ runner.temp }}/raport.md
 
   kontrola:
     needs: agent
+    outputs:
+      tree: ${{ steps.patch.outputs.tree }}
     if: "!cancelled() && needs.agent.result != 'failure'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -88,11 +112,12 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install playwright==1.62.0
+      - run: python3 -m playwright install --only-shell chromium
       - run: ./tools/doctor --web --require git playwright
       - if: needs.agent.result == 'success'
         name: Zbierz dowody sprzed zmiany
         run: |
-          ./tools/check "$PROJECT" || echo "::warning::Wersja wyjściowa nie przechodzi testu"
+          ./tools/check "$PROJECT"
           if [[ -d "projects/$PROJECT/evidence" ]]; then
             mv "projects/$PROJECT/evidence" "$RUNNER_TEMP/przed"
           fi
@@ -102,13 +127,11 @@ jobs:
           name: propozycja
           path: ${{ runner.temp }}/propozycja
       - if: needs.agent.result == 'success'
-        name: Nałóż poprawkę i sprawdź niezmienność kryteriów
+        name: Sprawdź zakres i zapamiętaj drzewo do PR
+        id: patch
         run: |
-          patch="$RUNNER_TEMP/propozycja/zmiany.patch"
-          [[ -s "$patch" ]] || { echo "::error::Brak zmian. Sprawdź raport agenta."; exit 1; }
-          git apply --index "$patch"
-          git diff --exit-code HEAD -- . ":(exclude)projects/$PROJECT/**"
-          git diff --exit-code HEAD -- 'projects/*/check' 'projects/*/BRIEF.md'
+          tree=$(python3 tools/pracownia.py apply "$RUNNER_TEMP/propozycja/zmiany.patch")
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
       - name: Test odbioru
         id: odbior
         run: |
@@ -122,9 +145,78 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: dowody
-          path: projects/*/evidence/
+          path: ${{ needs.agent.result == 'success' && format('projects/{0}/evidence/', inputs.project) || 'projects/*/evidence/' }}
+          overwrite: true
       - if: always() && needs.agent.result == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: przed
+          overwrite: true
           path: ${{ runner.temp }}/przed/
+
+  ocena:
+    needs: [agent, kontrola]
+    if: needs.agent.result == 'success' && needs.kontrola.result == 'success'
+    runs-on: ubuntu-latest
+    environment: pracownia
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: przed
+          path: ${{ runner.temp }}/widoki/przed
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: dowody
+          path: ${{ runner.temp }}/widoki/dowody
+      - name: Oceń obrazy bez uruchamiania kodu propozycji
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TASK: ${{ inputs.task }}
+        run: python3 tools/pracownia.py review "$RUNNER_TEMP/widoki"
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: wnioski
+          path: wnioski.md
+          overwrite: true
+          if-no-files-found: warn
+
+  szkic:
+    needs: [kontrola, ocena]
+    if: inputs.draft && needs.ocena.result == 'success'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: propozycja
+          path: ${{ runner.temp }}/propozycja
+      - name: Odtwórz sprawdzoną wersję wyłącznie w indeksie Git
+        env:
+          EXPECTED: ${{ needs.kontrola.outputs.tree }}
+        run: |
+          tree=$(python3 tools/pracownia.py stage "$RUNNER_TEMP/propozycja/zmiany.patch")
+          [[ "$tree" == "$EXPECTED" ]]
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Pracownia · $PROJECT"
+      - name: Opublikuj szkic bez scalania
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="pracownia/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Gałąź · $branch" >> "$GITHUB_STEP_SUMMARY"
+          url=$(gh pr create --draft --head "$branch" --base "$GITHUB_REF_NAME" \
+            --title "Pracownia · $PROJECT" \
+            --body "Przejrzyj diff, widoki i wnioski z próby $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID przed scaleniem.")
+          echo "[Otwórz szkic PR]($url)" >> "$GITHUB_STEP_SUMMARY"

@@ -10,7 +10,7 @@ Nowy projekt zacznij samodzielnie od [szablonu](projects/_start/BRIEF.md). Wybie
 2. Przy nowym projekcie przygotuj wykonywalny test `projects/<id>/check` i pokaż, że wykrywa błąd. Uruchom `./tools/check <id>` z katalogu głównego. Zachowaj dowody poza `evidence/` do porównania z kolejnym przebiegiem.
 3. Przed budową kluczowego efektu [oceń wykonalność i dobierz zasoby](.agents/skills/dobierz-zasoby/SKILL.md). Sprawdź kolejno projekt, [wspólny katalog](library/catalog.md) i źródła zewnętrzne. Najtrudniejszy element potwierdź działającą próbą. Nie zastępuj uzgodnionego efektu uproszczeniem bez zgody. Ujawnij istotne odstępstwa.
 4. Zrealizuj jedną kompletną ścieżkę użytkownika. Gdy liczy się kierunek twórczy, zastosuj [porównanie wariantów](.agents/skills/porownaj-warianty/SKILL.md).
-5. Przejdź ścieżkę jak użytkownik, także w trudnym przypadku. Przy pracy z obrazem lub ruchem [oceń jakość wizualną](.agents/skills/ocen-jakosc-wizualna/SKILL.md). Popraw największą słabość i ponów test. Nie obniżaj kryteriów, żeby uzyskać zielony wynik.
+5. Przejdź ścieżkę jak użytkownik, także w trudnym przypadku. Przy pracy z obrazem lub ruchem [oceń jakość wizualną](.agents/skills/ocen-jakosc-wizualna/SKILL.md). Popraw największą słabość i ponów test. Gdy brakuje oceny obrazu, zgłoś oczekującą weryfikację. W Pracowni wykonuje ją osobny etap po testach. Nie obniżaj kryteriów, żeby uzyskać zielony wynik.
 6. Przy równym efekcie wybierz prostszy wariant. Usuń zbędne zależności, kod i instrukcje. Sprawdź diff i uruchom test końcowy po ostatniej zmianie.
 
 ## Praca bez nadzoru

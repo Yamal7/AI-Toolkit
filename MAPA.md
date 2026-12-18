@@ -36,10 +36,11 @@ AI-Toolkit/
 │  ├─ graphics/                  +
 │  └─ <dziedzina>/references/    +
 ├─ tools/
+│  ├─ browser.py · pracownia.py
 │  ├─ doctor
 │  ├─ zasoby
 │  └─ check
-├─ tests/biblioteka.py
+├─ tests/biblioteka.py · pracownia.py
 ├─ .githooks/pre-push
 ├─ .github/workflows/
 │  └─ pracownia.yml
@@ -84,7 +85,7 @@ flowchart TD
 
 **Lokalnie** · `./tools/doctor --web` → `./tools/zasoby szlak` → `./tools/check szlak` → `evidence/`
 
-**GitHub** · [Pracownia](README.md#github-actions-bez-włączonego-komputera) → zgoda na API → propozycja → niezależny test → decyzja właściciela
+**GitHub** · [Pracownia](README.md#github-actions-bez-włączonego-komputera) → zgoda na API → propozycja → niezależny test → ocena obrazów i wnioski → opcjonalny szkic PR → decyzja właściciela
 
 ## Źródła
 

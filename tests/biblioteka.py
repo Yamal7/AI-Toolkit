@@ -1,9 +1,13 @@
 """Próby całej biblioteki uruchamiane przez ./tools/check bez nazwy projektu."""
 from pathlib import Path
-from shutil import copy2, which
+from shutil import copy2
 from subprocess import run
 from tempfile import TemporaryDirectory
 import unittest
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from browser import launch
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -45,7 +49,7 @@ class Biblioteka(unittest.TestCase):
 
     def test_porownanie(self):
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
+            browser = launch(pw)
             page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
             page.set_content(Path("library/web/porownanie.html").read_text())
             a, b = page.locator("input[type=file]").all()
