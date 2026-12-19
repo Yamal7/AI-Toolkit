@@ -9,6 +9,8 @@ import urllib.request
 from decimal import Decimal
 from pathlib import Path
 
+from quality import audit, review_schema, review_setup
+
 env = os.environ
 
 
@@ -142,6 +144,9 @@ def review(project, folder):
             "po_OK": read(folder/"test-po.txt"),
         },
     }
+    config = review_setup(project)
+    if config:
+        context["quality"] = config
     content.insert(0, {"type":"input_text", "text":json.dumps(context, ensure_ascii=False)})
     payload = dict(model=env["MODEL"], store=False, max_output_tokens=4000,
         instructions="""Oceń po polsku dwa widoki przed zmianą i po niej względem briefu i zadania.
@@ -161,6 +166,17 @@ def review(project, folder):
             "properties":{"wynik":{"type":"string","enum":list(VERDICTS)},
                           **{k:{"type":"string"} for k in ("telefon","komputer","wniosek")}},
             "required":["wynik","telefon","komputer","wniosek"]}}})
+    if config:
+        schema = payload["text"]["format"]["schema"]
+        schema["properties"].update(review_schema())
+        schema["required"].extend(["przed", "po"])
+        payload["max_output_tokens"] = 7000
+        payload["instructions"] += """
+        W obu wersjach użyj tego samego celu i czterech prób z każdego wiersza quality.checks.
+        W każdym polu podaj cztery znaki w kolejności prób (+ spełnia, - zawodzi, ? brak
+        dowodu), spację i krótki dowód ze wskazaniem ekranu lub wyniku testu. Np. '+-?? CTA
+        tylko na 1440'. Dla braku danych wpisz '????'. Dla U4.3, U4.4, K2.4 i T2.4 zawsze ?.
+        Same widoki nie dowodzą wykonania zadania. Nie przyznawaj punktów za renomę."""
     request = urllib.request.Request("https://api.openai.com/v1/responses", json.dumps(payload).encode(),
         {"Content-Type":"application/json","Authorization":"Bearer "+env["OPENAI_API_KEY"]})
     with urllib.request.urlopen(request, timeout=150) as response:
@@ -175,7 +191,10 @@ def review(project, folder):
         raise ValueError("Nieznany werdykt")
     if any(not verdict[k].strip() for k in ("telefon","komputer","wniosek")):
         raise ValueError("Niepełne uzasadnienie")
+    details = audit(config, verdict) if config else ""
     note = "\n".join(f"{key} — {verdict[key]}" for key in ("wynik","telefon","komputer","wniosek"))
+    if details:
+        note += "\n" + details
     Path("wnioski.md").write_text(f"# {project} · próba {env['GITHUB_RUN_ID']}\n\n"+note+"\n")
     with open(env["GITHUB_STEP_SUMMARY"], "a") as summary:
         print("\n    "+note.replace("\n","\n    "), file=summary)

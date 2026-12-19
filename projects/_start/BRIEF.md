@@ -22,6 +22,8 @@ Przy doborze sprawdź `library/catalog.md` projektu i repozytorium. Dla zatwierd
 
 ## Odbiór
 
+Dla strony przed projektowaniem zapisz [profil celu](../../quality/README.md) w `quality.json` obok briefu. Określ akcję, warunek sukcesu, budżet wydajności i kryteria badania odbiorców. Gdy celem reklamy jest bezpośrednio zakup albo zgłoszenie, wybierz odpowiedni profil funkcjonalny.
+
 - Próba podstawowa → oczekiwany, obserwowalny wynik.
 - Przypadek trudny → co ma się stać przy błędzie lub ograniczeniu?
 - Ocena człowieka → co należy obejrzeć, usłyszeć albo pokazać odbiorcy?

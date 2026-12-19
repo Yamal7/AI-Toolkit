@@ -9,6 +9,7 @@
 | Pokazać wzór | [Analiza inspiracji](.agents/skills/analizuj-inspiracje/SKILL.md) |
 | Dobrać komponent | [Audyt](.agents/skills/dobierz-zasoby/SKILL.md) · [Katalog](library/catalog.md) |
 | Wybrać wersję | [Próba A/B](.agents/skills/porownaj-warianty/SKILL.md) · [Suwak](library/web/porownanie.html) |
+| Ocenić stronę według celu | [Profile i kalibracja](quality/README.md) · [Kryteria](quality/rubric.json) · [Punktacja](tools/score) |
 | Odebrać wynik | [Ocena wizualna](.agents/skills/ocen-jakosc-wizualna/SKILL.md) · [Testy](tools/check) |
 | Przekazać uwagi | [Analiza uwag](.agents/skills/analizuj-uwagi/SKILL.md) |
 | Zlecić z telefonu | [Instrukcja](README.md#co-zlecić-z-telefonu) · [Pracownia](.github/workflows/pracownia.yml) |
@@ -35,12 +36,14 @@ AI-Toolkit/
 │  ├─ video/                     +
 │  ├─ graphics/                  +
 │  └─ <dziedzina>/references/    +
+├─ quality/             rubric.json · examples.json · jury.json · README.md
 ├─ tools/
+│  ├─ score · quality.py
 │  ├─ browser.py · pracownia.py
 │  ├─ doctor
 │  ├─ zasoby
 │  └─ check
-├─ tests/biblioteka.py · pracownia.py
+├─ tests/biblioteka.py · pracownia.py · ocena.py
 ├─ .githooks/pre-push
 ├─ .github/workflows/
 │  ├─ pracownia.yml

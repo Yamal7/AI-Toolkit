@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "profiles": {
+    "sprzedaz": {"D":20, "U":60, "K":5, "T":15},
+    "kontakt": {"D":20, "U":55, "K":5, "T":20},
+    "reklama": {"D":40, "U":30, "K":20, "T":10}
+  },
+  "tasks": {
+    "sprzedaz": "Wybierz ofertę, sprawdź koszt i warunki, zakończ próbny zakup w środowisku testowym.",
+    "kontakt": "Znajdź kontakt handlowy, sprawdź zakres wymaganych danych, uzyskaj potwierdzenie testowego zgłoszenia.",
+    "reklama": "Rozpoznaj markę i obietnicę kampanii, przejdź do wskazanego materiału lub działania."
+  },
+  "critical": ["U2.1","U2.2","U2.3","U2.4","U3.1","U3.2"],
+  "checks": {
+    "D1": ["Nagłówek dominuje nad tekstem pomocniczym na obu ekranach", "Tytuł bez przycięć i kolizji na obu ekranach", "Ta sama kolejność tytułu i głównej akcji po zmianie szerokości", "Jedno wyróżnione działanie zgodne z celem w pierwszej sekcji na obu ekranach"],
+    "D2": ["Wspólna oś tytułu i akcji na komputerze", "Wspólna oś tytułu i akcji na telefonie", "Kadr zachowuje najważniejszy motyw na obu ekranach", "Spójne style akcji i odstępów także w kolejnej sekcji na obu ekranach"],
+    "U1": ["Akcja celu widoczna bez przewijania na komputerze", "Akcja celu widoczna bez przewijania na telefonie", "Etykieta przewiduje następny krok", "Publiczny adres docelowy otwiera zgodną treść lub kontrolka pokazuje właściwy stan"],
+    "U2": ["Pełne zadanie na komputerze", "Pełne zadanie dotykiem na telefonie", "Pełne zadanie klawiaturą z widocznym fokusem", "Koniec jednoznaczny i zgodny ze stanem systemu"],
+    "U3": ["Można poprawić błąd lub odzyskać stan po przerwaniu", "Brak utraty danych lub podwójnego skutku po ponowieniu", "Zmierzone kontrasty kluczowej ścieżki spełniają WCAG AA", "Ruch ograniczony bez utraty treści i kontroli"],
+    "U4": ["Brak poziomego przepełnienia dokumentu na obu szerokościach", "Próba spełnia uzgodniony budżet wydajności", "Odsetek ukończeń przez odbiorców osiąga cel z briefu", "Czas realizacji przez odbiorców mieści się w limicie z briefu"],
+    "K1": ["Można nazwać motyw poza samym logotypem", "Motyw ilustruje cechę oferty lub ideę", "Motyw pozostaje rozpoznawalny na telefonie", "Motyw rozwija się w innym stanie lub sekcji"],
+    "K2": ["Interakcja demonstruje cechę produktu lub przekaz", "Zmiana stanu ma czytelny związek z działaniem", "Na telefonie zachowano sens interakcji bez hover", "Odbiorcy rozpoznają markę w ślepym teście zgodnie z celem briefu"],
+    "T1": ["Pierwsza sekcja określa ofertę", "Wskazuje zastosowanie lub okazję", "Podaje konkretną korzyść", "Zachowuje te same kluczowe informacje na telefonie"],
+    "T2": ["Widoczny przykład lub dowód wspiera obietnicę", "Przed decyzją podano warunki istotne dla celu", "Przed działaniem wiadomo, co otrzyma odbiorca", "Badani poprawnie odtwarzają obietnicę według progu z briefu"]
+  }
+}

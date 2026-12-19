@@ -6,6 +6,8 @@ Jedno repozytorium dla inżyniera i agentów AI. Właściciel opisuje efekt i gr
 
 **Pierwsza próba** · Otwórz lokalnie [profil trasy](projects/szlak/library/index.html), ustaw 3 km i sprawdź wysokość. W [briefie](projects/szlak/BRIEF.md) znajdziesz decyzje projektowe i kryteria. [Test](projects/szlak/check) powtarza tę czynność w przeglądarce.
 
+**[Ocena strony według celu](quality/README.md)** · Sprzedaż, kontakt lub reklama. Punktacja, pokrycie dowodami i warunki blokujące. Uruchom `./tools/score calibrate` bez API.
+
 ## Co zlecić z telefonu
 
 W czacie agenta z dostępem do repozytorium możesz zacząć od zera.

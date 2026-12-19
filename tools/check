@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 case $# in
-    0) python3 tests/pracownia.py; python3 tests/biblioteka.py; set -- projects/[a-z0-9]* ;;
+    0) python3 tests/ocena.py; python3 tests/pracownia.py; python3 tests/biblioteka.py; set -- projects/[a-z0-9]* ;;
     1) set -- "projects/$1" ;;
     *) echo "Użycie: ./tools/check [projekt]" >&2; exit 2 ;;
 esac
@@ -16,6 +16,9 @@ for dir do
         exit 1
     fi
     echo "→ $dir"
+    if [ -f "$dir/quality.json" ]; then
+        ./tools/score validate "${dir#projects/}"
+    fi
     ./tools/zasoby "${dir#projects/}" >/dev/null
     (cd "$dir" && ./check)
 done

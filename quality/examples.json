@@ -1,0 +1,80 @@
+[
+  {"version": 1, "profile": "kontakt", "task": "Znajdź kontakt handlowy i wyślij zapytanie testowe.", "subject": "Linear", "reviewer": "Codex · pilotaż 1", "evidence": "https://linear.app/ · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["+++-", "Where your teams dominuje w obu kadrach. Contact sales po Get started, wizualnie drugorzędne."],
+     "D2": ["--+?", "Tytuł i grupa akcji zaczynają się po lewej, lecz Contact sales jest drugim przyciskiem. Oba kadry pokazują Trip summary."],
+     "U1": ["++++", "Contact sales pod tytułem w obu kadrach. Odczyt /contact/sales zwrócił 200 i tytuł Talk to sales."],
+     "U2": ["????", ""],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390."],
+     "K1": ["+++?", "Kadr aplikacji z Trip summary ilustruje planowanie i zachowuje nazwę zadania po zwężeniu."],
+     "K2": ["????", ""],
+     "T1": ["++-+", "Planowanie, tworzenie i przegląd oprogramowania w obu tytułach. Brak określonego rezultatu dla zespołu."],
+     "T2": ["+?+?", "Widok zadania demonstruje pracę. Contact sales zapowiada rozmowę."]
+   }},
+  {"version": 1, "profile": "kontakt", "task": "Znajdź kontakt handlowy i wyślij zapytanie testowe.", "subject": "Stripe AT", "reviewer": "Codex · pilotaż 1", "evidence": "https://stripe.com/at/ · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["++--", "Die Finanzinfrastruktur dominuje. Sales-Team kontaktieren tylko w górnym pasku komputera. Teraz widoczne Jetzt starten prowadzi do rejestracji."],
+     "D2": ["--+?", "Kontakt w prawym górnym rogu, poza osią tytułu, na telefonie brak przycisku kontaktu w kadrze. Kolorowa wstęga zachowana."],
+     "U1": ["+-++", "Sales-Team kontaktieren na komputerze. Na telefonie widoczne rejestracja i Google. GET /at/contact/sales zwrócił 200 i Ihr Kontakt zum Sales-Team."],
+     "U2": ["????", ""],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390."],
+     "K1": ["+-+?", "Pomarańczowo-różowy łuk na obu ekranach. Sam kształt nie pokazuje mechanizmu płatności."],
+     "K2": ["????", ""],
+     "T1": ["+++-", "Komputer obiecuje wzrost obrotów i opisuje płatności. Na telefonie pozostaje ogólny nagłówek o wzroście."],
+     "T2": ["-???", "Logotypy klientów wskazują użytkowników produktu, bez wyników wzrostu przychodów."]
+   }},
+  {"version": 1, "profile": "sprzedaz", "task": "Wejdź do sklepu z prezentami i zakończ próbny zakup.", "subject": "Apple US", "reviewer": "Codex · pilotaż 1", "evidence": "https://www.apple.com/ · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["++++", "Last-minute gifts dominuje bez kolizji. Pojedyncze niebieskie Shop gifts pod nagłówkiem w obu kadrach."],
+     "D2": ["+++?", "Wyśrodkowane akcja, tytuł i motyw prezentu na obu szerokościach."],
+     "U1": ["++++", "Shop gifts w obu kadrach. /us/shop/goto/store prowadzi do Apple Store Online, HTTP 200."],
+     "U2": ["????", ""],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390 mimo paska wyboru regionu."],
+     "K1": ["+++?", "Wstążka na znaku Apple jak na paczce prezentowej, widoczna także w pionie."],
+     "K2": ["????", ""],
+     "T1": ["++-+", "Prezenty na ostatnią chwilę na obu ekranach. Brak konkretnego terminu dostawy w widocznym haśle."],
+     "T2": ["-?+?", "Znak opakowany wstążką sygnalizuje okazję, bez przykładu dostępnego prezentu w hero. Shop gifts wskazuje sklep."]
+   }},
+  {"version": 1, "profile": "reklama", "task": "Rozpoznaj profil studia i otwórz Work.", "subject": "Fine Acts", "reviewer": "Codex · pilotaż 1", "evidence": "https://fineacts.co/ · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["+---", "Duże A global creative studio. Na 390 odznaka W. przesłania koniec studio. Work w menu na górze komputera, na telefonie tylko ikona."],
+     "D2": ["--+?", "Work w prawym górnym menu, tekst po lewej. Na telefonie menu zwinięte. Zachowana żółta płaszczyzna i duży tekst."],
+     "U1": ["+-+?", "Work w nagłówku 1440 prowadzi do /work/. Na 390 kontrolka menu zamiast jawnego Work."],
+     "U2": ["????", ""],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390. Odznaka nachodzi na tekst bez powiększenia dokumentu."],
+     "K1": ["+-+?", "Jaskrawa żółć i czarny blok typografii na obu ekranach. Kolor sam nie demonstruje wpływu społecznego."],
+     "K2": ["????", ""],
+     "T1": ["++--", "Studio dla social impact, bez konkretnego efektu. Na telefonie część słowa studio przesłonięta."],
+     "T2": ["????", ""]
+   }},
+  {"version": 1, "profile": "reklama", "task": "Poznaj pakiet i przejdź do cennika przez Get access.", "subject": "The Content Architecture", "reviewer": "Codex · pilotaż 1", "evidence": "https://www.contentarchitecture.dev/ · pomiar po 18 s · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["++++", "The stack agents dominuje na obu ekranach. Get access wyraźnie ciemniejsze niż Watch reel, pod tekstem."],
+     "D2": ["++-?", "Wspólny lewy brzeg. Na telefonie dolny ciemny panel zasłania zapis do newslettera, motyw koła z kodu niewidoczny."],
+     "U1": ["++-?", "Get access widoczne w obu kadrach. Odnośnik wskazuje #pricing, etykieta nie zapowiada cennika."],
+     "U2": ["????", ""],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390."],
+     "K1": ["++-?", "Koło z kodu pokazuje programistyczny charakter zestawu. W mobilnym kadrze widoczny panel newslettera zamiast koła."],
+     "K2": ["????", ""],
+     "T1": ["++++", "Full-stack kit dla Next.js i Astro. Oba widoki opisują gotowe elementy i skrócenie pracy nad projektem."],
+     "T2": ["+???", "Lista gotowych elementów, m.in. SEO i formularze, konkretyzuje obietnicę."]
+   }},
+  {"version": 1, "profile": "reklama", "task": "Otwórz interaktywną galerię Labs w badanym środowisku.", "subject": "Griflan Labs · brak WebGPU", "reviewer": "Codex · pilotaż 1", "evidence": "https://labs.griflan.com/ · Chromium 1440×900 i 390×844 · 19.12.2026",
+   "checks": {
+     "D1": ["????", ""],
+     "D2": ["????", ""],
+     "U1": ["---?", "Oba ekrany wyświetlają This site needs WebGPU. Visit Griflan.com prowadzi na inną stronę, brak wejścia do galerii."],
+     "U2": ["--??", "W obu emulacjach komunikat wymaga innej przeglądarki. Brak dostępu do galerii w tym środowisku."],
+     "U3": ["????", ""],
+     "U4": ["+???", "scrollWidth 1440 i 390 w stanie zastępczym."],
+     "K1": ["????", ""],
+     "K2": ["????", ""],
+     "T1": ["????", ""],
+     "T2": ["????", ""]
+   }}
+]

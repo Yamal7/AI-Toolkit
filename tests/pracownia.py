@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from browser import launch, LaunchTimeout
+from quality import CHECKS
 from pracownia import apply, decision, route, git, images, report, review, usage
 
 
@@ -142,6 +143,19 @@ class Pracownia(unittest.TestCase):
             self.assertIn(verdict, Path("wnioski.md").read_text())
             self.assertEqual(api.call_args.args[0].data.count(b"input_image"),4)
 
+        config = Path("projects/demo/quality.json")
+        config.write_text(json.dumps(dict(profile="kontakt", task="Umów rozmowę")))
+        marks = {key:"????" for key in CHECKS}
+        note.update(przed=marks, po=marks)
+        reply["output"][0]["content"][0]["text"] = json.dumps(note)
+        api.return_value.__enter__.return_value.read.return_value = json.dumps(reply)
+        self.assertEqual(review("demo", self.root), "do_sprawdzenia")
+        self.assertIn("Profil kontakt", Path("wnioski.md").read_text())
+        payload = json.loads(api.call_args.args[0].data)
+        schema = payload["text"]["format"]["schema"]
+        self.assertEqual(set(schema["properties"]["po"]["properties"]), set(CHECKS))
+        self.assertIn("przed", schema["required"])
+        self.assertEqual(json.loads(payload["input"][0]["content"][0]["text"])["quality"]["weights"]["U"], 55)
         api.return_value.__enter__.return_value.read.return_value = json.dumps(dict(reply, status="incomplete"))
         with self.assertRaisesRegex(ValueError, "Niepełna ocena"):
             review("demo", self.root)
